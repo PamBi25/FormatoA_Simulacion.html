@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DAM Formato A - Simulador</title>
+<style>
+:root{--exp:#16a34a;--exp-bg:#dcfce7;--age:#2563eb;--age-bg:#dbeafe;--aut:#dc2626;--aut-bg:#fee2e2;--none:#6b7280;--none-bg:#f3f4f6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#0f1729;color:#e2e8f0;min-height:100vh}
+#intro{position:fixed;inset:0;background:#0f1729;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;transition:opacity 0.6s}
+#intro.fade-out{opacity:0;pointer-events:none}
+.intro-logo{font-size:52px;margin-bottom:16px;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.intro-title{font-size:28px;font-weight:700;color:#f1f5f9;text-align:center;margin-bottom:8px}
+.intro-sub{font-size:15px;color:#94a3b8;text-align:center;max-width:440px;line-height:1.6;margin-bottom:32px}
+.intro-roles{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:36px}
+.role-chip{padding:8px 16px;border-radius:999px;font-size:12px;font-weight:600}
+.rc-exp{background:var(--exp-bg);color:var(--exp)}
+.rc-age{background:var(--age-bg);color:var(--age)}
+.rc-aut{background:var(--aut-bg);color:var(--aut)}
+.btn-start{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:none;padding:14px 36px;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 4px 20px rgba(37,99,235,0.4);transition:transform 0.15s}
+.btn-start:hover{transform:translateY(-2px)}
+#app{display:none;min-height:100vh;flex-direction:column}
+#app.visible{display:flex}
+.topbar{background:#0a1020;border-bottom:1px solid #1e3a5f;padding:10px 20px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50}
+.topbar-title{font-size:13px;font-weight:700;color:#f1f5f9}
+.topbar-step{font-size:11px;color:#64748b}
+.prog-outer{flex:1;height:6px;background:#1e293b;border-radius:3px;overflow:hidden}
+.prog-inner{height:100%;background:linear-gradient(90deg,#2563eb,#06b6d4);border-radius:3px;transition:width 0.5s}
+.score-display{background:#1e293b;border-radius:8px;padding:4px 12px;font-size:12px;color:#94a3b8}
+.score-num{font-weight:700;color:#f59e0b}
+.main{flex:1;display:grid;grid-template-columns:1fr 380px;overflow:hidden}
+.dam-panel{padding:20px;overflow-y:auto;background:#0d1626}
+.dam-paper{background:#fff;color:#000;border-radius:8px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,0.5);font-family:Arial,sans-serif;font-size:10px}
+.dam-hdr{display:flex;align-items:stretch;border:1.5px solid #000;margin-bottom:0}
+.dam-logo{width:70px;display:flex;align-items:center;justify-content:center;border-right:1px solid #000;padding:4px;font-size:8px;font-weight:bold;text-align:center;flex-shrink:0}
+.dam-title-box{flex:1;text-align:center;padding:4px 8px;border-right:1px solid #000}
+.dam-title-box h1{font-size:11px;font-weight:bold;letter-spacing:1px}
+.dam-title-box p{font-size:8px;color:#555}
+.dam-num-box{width:150px;font-size:7.5px;padding:3px}
+.dam-num-box div{border-bottom:0.5px solid #999;padding:2px 0}
+.form-outer{border:1.5px solid #000;font-size:9.5px}
+.row{display:flex;border-bottom:1px solid #000}
+.row:last-child{border-bottom:none}
+.cell{border-right:1px solid #000;padding:3px 4px;position:relative;min-height:30px;transition:all 0.25s;cursor:default}
+.cell:last-child{border-right:none}
+.cell-lbl{font-size:7.5px;font-weight:bold;color:#444;display:block;line-height:1.2;margin-bottom:2px}
+.cell-num{font-size:6.5px;color:#999;display:block;margin-bottom:1px}
+.cell-val{font-size:8.5px;color:#222;line-height:1.3}
+.cell-input{font-size:8.5px;color:#222;line-height:1.3;min-height:10px}
+.cell.active-step{animation:cell-pulse 1.5s ease infinite;cursor:pointer}
+@keyframes cell-pulse{0%,100%{box-shadow:inset 0 0 0 2px #f59e0b}50%{box-shadow:inset 0 0 0 2px #f59e0b,0 0 12px rgba(245,158,11,0.4)}}
+.cell.done-exp{background:#dcfce7}
+.cell.done-age{background:#dbeafe}
+.cell.done-aut{background:#fee2e2}
+.cell.done-none{background:#f3f4f6;opacity:0.7}
+.cell.skip{background:#f9f9f9;opacity:0.45;cursor:default}
+.sec-hd{background:#1a3c6e;color:#fff;font-size:7.5px;font-weight:bold;padding:2px 4px;width:100%;text-transform:uppercase}
+.w8{width:8%}.w10{width:10%}.w12{width:12%}.w15{width:15%}.w20{width:20%}.w24{width:24%}.w25{width:25%}.w30{width:30%}.w35{width:35%}.w40{width:40%}.w45{width:45%}.w50{width:50%}.w55{width:55%}.w60{width:60%}.w70{width:70%}.w80{width:80%}.w100{width:100%}
+.right-panel{background:#0a1020;border-left:1px solid #1e293b;display:flex;flex-direction:column;overflow:hidden}
+.step-dots{display:flex;gap:4px;padding:10px 16px;flex-wrap:wrap;border-bottom:1px solid #1e293b}
+.sdot{width:9px;height:9px;border-radius:50%;background:#1e293b;transition:all 0.3s;cursor:pointer}
+.sdot.done-exp{background:var(--exp)}.sdot.done-age{background:var(--age)}.sdot.done-aut{background:var(--aut)}.sdot.done-none{background:var(--none)}
+.sdot.current{transform:scale(1.5);outline:2px solid #f59e0b;outline-offset:1px}
+.step-card{flex:1;padding:20px;overflow-y:auto}
+.step-who{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:700;margin-bottom:12px}
+.who-exp{background:var(--exp-bg);color:var(--exp)}.who-age{background:var(--age-bg);color:var(--age)}.who-aut{background:var(--aut-bg);color:var(--aut)}.who-none{background:var(--none-bg);color:var(--none)}
+.step-casilla{font-size:10px;color:#64748b;margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.step-title{font-size:19px;font-weight:700;color:#f1f5f9;margin-bottom:10px;line-height:1.3}
+.step-desc{font-size:13px;color:#94a3b8;line-height:1.8;margin-bottom:14px}
+.step-example{background:#1e293b;border-left:3px solid #2563eb;border-radius:0 8px 8px 0;padding:10px 12px;font-size:12px;color:#cbd5e1;line-height:1.6;margin-bottom:14px}
+.step-example strong{color:#f1f5f9;display:block;font-size:10px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px}
+.step-tip{background:#1c1a0e;border:1px solid #78350f;border-radius:8px;padding:10px 12px;font-size:12px;color:#fbbf24;line-height:1.6}
+.input-area{padding:14px 20px;border-top:1px solid #1e293b;background:#080e1a}
+.input-label{font-size:11px;color:#475569;margin-bottom:6px;font-weight:600}
+.input-row{display:flex;gap:8px}
+.sim-input{flex:1;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;color:#f1f5f9;font-size:13px;outline:none;transition:border-color 0.2s}
+.sim-input:focus{border-color:#2563eb}
+.sim-input::placeholder{color:#475569}
+.btn-confirm{background:#2563eb;color:#fff;border:none;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:background 0.15s;white-space:nowrap}
+.btn-confirm:hover{background:#1d4ed8}
+.btn-skip{background:transparent;color:#475569;border:1px solid #334155;padding:10px 12px;border-radius:8px;font-size:12px;cursor:pointer;transition:all 0.15s}
+.btn-skip:hover{border-color:#64748b;color:#94a3b8}
+.step-nav{display:flex;gap:8px;padding:12px 20px;border-top:1px solid #1e293b;background:#080e1a}
+.btn-prev{background:transparent;color:#475569;border:1px solid #334155;padding:8px 14px;border-radius:8px;font-size:12px;cursor:pointer}
+.btn-prev:hover{border-color:#64748b;color:#94a3b8}
+.btn-next{flex:1;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:none;padding:10px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:transform 0.1s}
+.btn-next:hover{transform:translateY(-1px)}
+.btn-next:disabled{background:#1e293b;color:#475569;cursor:not-allowed;transform:none}
+.toast{position:fixed;bottom:24px;right:24px;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px 16px;font-size:13px;color:#f1f5f9;z-index:300;transform:translateY(80px);opacity:0;transition:all 0.3s;max-width:260px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.correct{border-color:var(--exp);background:#0f2017}
+.toast.incorrect{border-color:#f59e0b;background:#1c1a0e}
+#finish{display:none;position:fixed;inset:0;background:#0f1729;z-index:200;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+#finish.show{display:flex}
+.finish-emoji{font-size:64px;animation:float 2s ease-in-out infinite;margin-bottom:16px}
+.finish-title{font-size:28px;font-weight:700;color:#f1f5f9;margin-bottom:8px;text-align:center}
+.finish-sub{font-size:15px;color:#94a3b8;margin-bottom:24px;text-align:center;max-width:400px;line-height:1.6}
+.finish-stats{display:flex;gap:20px;margin-bottom:32px;flex-wrap:wrap;justify-content:center}
+.stat-box{background:#1e293b;border-radius:12px;padding:16px 24px;text-align:center}
+.stat-n{font-size:28px;font-weight:700;color:#f59e0b}
+.stat-l{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;margin-top:2px}
+.btn-restart{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:none;padding:14px 36px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer}
+.confetti-piece{position:fixed;top:-10px;width:8px;height:8px;border-radius:2px;animation:fall linear forwards;z-index:250}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+.slide-in{animation:slide-in 0.3s ease both}
+@keyframes slide-in{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+</style>
+</head>
+<body>
+
+<div id="intro">
+  <div class="intro-logo">📋</div>
+  <h1 class="intro-title">Simulador DAM Formato A</h1>
+  <p class="intro-sub">Aprende a llenar la Declaración Aduanera de Mercancías simulando el proceso real, casilla por casilla.</p>
+  <div class="intro-roles">
+    <span class="role-chip rc-exp">🟢 Tú (Exportador/Importador)</span>
+    <span class="role-chip rc-age">🔵 Agente de Aduanas</span>
+    <span class="role-chip rc-aut">🔴 Autoridad Aduanera (SUNAT)</span>
+  </div>
+  <button class="btn-start" onclick="startApp()">▶ Iniciar Simulación</button>
+</div>
+
+<div id="app">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">📋 DAM Formato A</div>
+      <div class="topbar-step" id="topbar-step">Paso 1 de 28</div>
+    </div>
+    <div class="prog-outer"><div class="prog-inner" id="prog" style="width:0%"></div></div>
+    <div class="score-display">⭐ <span class="score-num" id="score-num">0</span> pts</div>
+  </div>
+
+  <div class="main">
+    <!-- DAM FORM -->
+    <div class="dam-panel">
+      <div class="dam-paper">
+        <div class="dam-hdr">
+          <div class="dam-logo">SUNAT<br>ADUANAS</div>
+          <div class="dam-title-box"><h1>DECLARACIÓN ADUANERA DE MERCANCÍAS</h1><p>Formato A — DESPA-IT.00.04</p></div>
+          <div class="dam-num-box">
+            <div id="c-aduana"><b>Aduana:</b> ___________</div>
+            <div id="c-norden"><b>N° Orden:</b> ______</div>
+            <div id="c-dest"><b>Destinación:</b> __</div>
+            <div id="c-modal"><b>Modalidad:</b> _-_</div>
+            <div id="c-numdecl" style="color:#aaa;font-size:7px"><i>N° Decl. (sistema)</i></div>
+          </div>
+        </div>
+        <div class="form-outer">
+          <div class="row"><div class="sec-hd w100">1. Identificación</div></div>
+          <div class="row">
+            <div class="cell w40" id="c-s11"><span class="cell-num">1.1</span><span class="cell-lbl">Importador / Exportador</span><span class="cell-input" id="v-s11">___________________________</span></div>
+            <div class="cell w25" id="c-s12"><span class="cell-num">1.2</span><span class="cell-lbl">Cód. y Doc. Identidad</span><span class="cell-input" id="v-s12">__ ___________</span></div>
+            <div class="cell w35" id="c-s13"><span class="cell-num">1.3</span><span class="cell-lbl">Dirección</span><span class="cell-input" id="v-s13">___________________________</span></div>
+          </div>
+          <div class="row">
+            <div class="cell w20" id="c-s14"><span class="cell-num">1.4</span><span class="cell-lbl">Ubigeo</span><span class="cell-input" id="v-s14">______</span></div>
+            <div class="cell w80 skip"><span class="cell-val" style="color:#bbb;font-style:italic;font-size:8px">uso interno</span></div>
+          </div>
+          <div class="row"><div class="sec-hd w100">2. Registro de Aduana</div></div>
+          <div class="row">
+            <div class="cell w35" id="c-s2d"><span class="cell-lbl">N° Declaración</span><span class="cell-input" id="v-s2d" style="color:#dc2626">118-2025-40-000001-01-8</span></div>
+            <div class="cell w25" id="c-s2f"><span class="cell-lbl">Fecha Numeración</span><span class="cell-input" id="v-s2f" style="color:#dc2626">__/__/____</span></div>
+            <div class="cell w40" id="c-s2c"><span class="cell-lbl">Canal Asignado</span><span class="cell-input" id="v-s2c" style="color:#dc2626">🔴 / 🟠 / 🟢</span></div>
+          </div>
+          <div class="row"><div class="sec-hd w100">3. Transporte</div></div>
+          <div class="row">
+            <div class="cell w35" id="c-s31"><span class="cell-num">3.1</span><span class="cell-lbl">Empresa Transporte – RUC</span><span class="cell-input" id="v-s31">___________</span></div>
+            <div class="cell w25" id="c-s32"><span class="cell-num">3.2</span><span class="cell-lbl">N° Manifiesto</span><span class="cell-input" id="v-s32">___________</span></div>
+            <div class="cell w20" id="c-s33"><span class="cell-num">3.3</span><span class="cell-lbl">Vía Transporte</span><span class="cell-input" id="v-s33">__</span></div>
+            <div class="cell w20" id="c-s34"><span class="cell-num">3.4</span><span class="cell-lbl">Fecha Término</span><span class="cell-input" id="v-s34">__/__/____</span></div>
+          </div>
+          <div class="row"><div class="sec-hd w100">4. Almacén Aduanero</div></div>
+          <div class="row">
+            <div class="cell w40" id="c-s41"><span class="cell-num">4.1</span><span class="cell-lbl">Depósito Temporal – RUC</span><span class="cell-input" id="v-s41">___________</span></div>
+            <div class="cell w35" id="c-s42"><span class="cell-num">4.2</span><span class="cell-lbl">Depósito Aduanero – RUC</span><span class="cell-input" id="v-s42">___________</span></div>
+            <div class="cell w25" id="c-s43"><span class="cell-num">4.3</span><span class="cell-lbl">Plazo Solicitado</span><span class="cell-input" id="v-s43">__ meses</span></div>
+          </div>
+          <div class="row"><div class="sec-hd w100">5. Transacción</div></div>
+          <div class="row">
+            <div class="cell w50" id="c-s51"><span class="cell-num">5.1</span><span class="cell-lbl">Entidad Financiera</span><span class="cell-input" id="v-s51">___________</span></div>
+            <div class="cell w50" id="c-s52"><span class="cell-num">5.2</span><span class="cell-lbl">Modalidad Pago</span><span class="cell-input" id="v-s52">__</span></div>
+          </div>
+          <div class="row"><div class="sec-hd w100">6. Valor Aduana</div></div>
+          <div class="row">
+            <div class="cell w20" id="c-s61"><span class="cell-num">6.1</span><span class="cell-lbl">FOB US$</span><span class="cell-input" id="v-s61">________</span></div>
+            <div class="cell w20" id="c-s62"><span class="cell-num">6.2</span><span class="cell-lbl">Flete US$</span><span class="cell-input" id="v-s62">________</span></div>
+            <div class="cell w20" id="c-s63"><span class="cell-num">6.3</span><span class="cell-lbl">Seguro US$</span><span class="cell-input" id="v-s63">________</span></div>
+            <div class="cell w20" id="c-s64"><span class="cell-num">6.4</span><span class="cell-lbl">Ajustes</span><span class="cell-input" id="v-s64">________</span></div>
+            <div class="cell w20" id="c-s65"><span class="cell-num">6.5</span><span class="cell-lbl">Valor Aduana</span><span class="cell-input" id="v-s65">________</span></div>
+          </div>
+          <div class="row"><div class="sec-hd w100">7. Declaración de Mercancías</div></div>
+          <div class="row" style="background:#eef2f8">
+            <div class="cell w8" id="c-s71" style="background:#eef2f8"><span class="cell-num">7.1</span><span class="cell-lbl">Serie</span><span class="cell-input" id="v-s71">1/1</span></div>
+            <div class="cell w12" id="c-s76" style="background:#eef2f8"><span class="cell-num">7.6</span><span class="cell-lbl">Pto. Embarque</span><span class="cell-input" id="v-s76">___</span></div>
+            <div class="cell w12" id="c-s77" style="background:#eef2f8"><span class="cell-num">7.7</span><span class="cell-lbl">Fec. Embarque</span><span class="cell-input" id="v-s77">__/__/__</span></div>
+            <div class="cell w20" id="c-s78" style="background:#eef2f8"><span class="cell-num">7.8</span><span class="cell-lbl">Doc. Transporte</span><span class="cell-input" id="v-s78">_____________</span></div>
+            <div class="cell w12" id="c-s712" style="background:#eef2f8"><span class="cell-num">7.12</span><span class="cell-lbl">Bultos</span><span class="cell-input" id="v-s712">___</span></div>
+            <div class="cell w12" id="c-s714" style="background:#eef2f8"><span class="cell-num">7.14</span><span class="cell-lbl">Peso Neto</span><span class="cell-input" id="v-s714">___ kg</span></div>
+            <div class="cell w12" id="c-s715" style="background:#eef2f8"><span class="cell-num">7.15</span><span class="cell-lbl">Peso Bruto</span><span class="cell-input" id="v-s715">___ kg</span></div>
+            <div class="cell w12" id="c-s719" style="background:#eef2f8"><span class="cell-num">7.19</span><span class="cell-lbl">Subpartida-DV</span><span class="cell-input" id="v-s719">__________-_</span></div>
+          </div>
+          <div class="row">
+            <div class="cell w12" id="c-s726"><span class="cell-num">7.26</span><span class="cell-lbl">País Origen</span><span class="cell-input" id="v-s726">___</span></div>
+            <div class="cell w12" id="c-s727"><span class="cell-num">7.27</span><span class="cell-lbl">País Destino</span><span class="cell-input" id="v-s727">___</span></div>
+            <div class="cell w12" id="c-s730"><span class="cell-num">7.30</span><span class="cell-lbl">FOB US$</span><span class="cell-input" id="v-s730">________</span></div>
+            <div class="cell w40" id="c-s735"><span class="cell-num">7.35</span><span class="cell-lbl">Descripción Mercancía</span><span class="cell-input" id="v-s735">_____________________________</span></div>
+            <div class="cell w24" id="c-s736"><span class="cell-num">7.36</span><span class="cell-lbl">N° Factura / Fecha</span><span class="cell-input" id="v-s736">_____________</span></div>
+          </div>
+          <div class="row">
+            <div class="cell w60" id="c-s737"><span class="cell-num">7.37</span><span class="cell-lbl">Info. Complementaria</span><span class="cell-input" id="v-s737">_____________________________</span></div>
+            <div class="cell w40" id="c-s738"><span class="cell-num">7.38</span><span class="cell-lbl">Observación (Autoridad)</span><span class="cell-input" id="v-s738" style="color:#dc2626">___________</span></div>
+          </div>
+          <div class="row"><div class="sec-hd w100">8. Declarante</div></div>
+          <div class="row">
+            <div class="cell w100" id="c-s8"><span class="cell-lbl">Nombre / RUC / Firma y Sello del Agente de Aduanas</span><span class="cell-input" id="v-s8">___________________________</span></div>
+          </div>
+          <div class="row"><div class="sec-hd w100">9. Contenedores / Precintos</div></div>
+          <div class="row">
+            <div class="cell w100" id="c-s9"><span class="cell-lbl">Marcas, N° Bultos, Contenedores, Precintos</span><span class="cell-input" id="v-s9">___________________________</span></div>
+          </div>
+          <div class="row"><div class="sec-hd w100">10–15. Autoridad Aduanera</div></div>
+          <div class="row">
+            <div class="cell w35" id="c-s10"><span class="cell-num">10</span><span class="cell-lbl">Diligencia Aduanera</span><span class="cell-input" id="v-s10" style="color:#dc2626">___________</span></div>
+            <div class="cell w30" id="c-s13c"><span class="cell-num">13</span><span class="cell-lbl">Zona Primaria</span><span class="cell-input" id="v-s13c" style="color:#dc2626">___________</span></div>
+            <div class="cell w35" id="c-s15"><span class="cell-num">15</span><span class="cell-lbl">Validación Datos (SIGAD)</span><span class="cell-input" id="v-s15" style="color:#dc2626">___________</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel">
+      <div class="step-dots" id="step-dots"></div>
+      <div class="step-card" id="step-card"></div>
+      <div class="input-area" id="input-area">
+        <div class="input-label" id="input-label">Escribe el valor para esta casilla:</div>
+        <div class="input-row">
+          <input class="sim-input" id="sim-input" placeholder="Tu respuesta..." onkeydown="if(event.key==='Enter')confirmStep()">
+          <button class="btn-confirm" onclick="confirmStep()">✓</button>
+          <button class="btn-skip" onclick="skipStep()" title="Ver respuesta">👁</button>
+        </div>
+      </div>
+      <div class="step-nav">
+        <button class="btn-prev" onclick="prevStep()">← Ant.</button>
+        <button class="btn-next" id="btn-next" onclick="nextStep()" disabled>Siguiente →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="finish">
+  <div class="finish-emoji">🎉</div>
+  <h1 class="finish-title">¡DAM completada!</h1>
+  <p class="finish-sub">Has repasado todas las casillas del Formato A. Ahora sabes exactamente quién llena cada campo.</p>
+  <div class="finish-stats">
+    <div class="stat-box"><div class="stat-n" id="f-score">0</div><div class="stat-l">Puntos</div></div>
+    <div class="stat-box"><div class="stat-n" id="f-steps">28</div><div class="stat-l">Casillas</div></div>
+    <div class="stat-box"><div class="stat-n" id="f-pct">0%</div><div class="stat-l">Completadas</div></div>
+  </div>
+  <button class="btn-restart" onclick="location.reload()">🔄 Volver a empezar</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STEPS=[
+  {cell:'c-aduana',vid:'c-aduana',who:'age',cas:'Cabecera',title:'Aduana – Código',desc:'El agente indica el nombre y código de la intendencia de aduana donde se realiza el despacho.',ex:{l:'Ejemplo',t:'MARITIMA DEL CALLAO – Código 118'},tip:'El agente obtiene este dato según la jurisdicción del despacho.',inp:'Nombre y código de aduana',ph:'Ej: CALLAO – 118',disp:'CALLAO – 118'},
+  {cell:'c-norden',vid:'c-norden',who:'age',cas:'Cabecera',title:'N° Orden',desc:'Número de 6 dígitos que el agente asigna internamente. Se reinicia el 1° de enero de cada año.',ex:{l:'Ejemplo',t:'000147 (despacho N° 147 del año)'},tip:'Es el correlativo propio del agente, no lo genera SUNAT.',inp:'N° de orden',ph:'Ej: 000147',disp:'000147'},
+  {cell:'c-dest',vid:'c-dest',who:'age',cas:'Cabecera',title:'Destinación – Régimen',desc:'Código del régimen: 10=Importación para Consumo, 40=Exportación Definitiva, 20=Admisión Temporal, 70=Depósito Aduanero.',ex:{l:'Para exportar definitivamente',t:'Código: 40'},tip:'El exportador/importador informa al agente el régimen que necesita.',inp:'Código de régimen',ph:'Ej: 40',disp:'40 – Export. Definitiva'},
+  {cell:'c-modal',vid:'c-modal',who:'age',cas:'Cabecera',title:'Modalidad de Despacho',desc:'0-0=Despacho Excepcional, 1-0=Despacho Anticipado, 0-1=Envío de Urgencia.',ex:{l:'Más común en importación',t:'1-0 (Despacho Anticipado)'},tip:'',inp:'Código de modalidad',ph:'Ej: 0-0',disp:'0-0 (Excepcional)'},
+  {cell:'c-numdecl',vid:'c-numdecl',who:'none',cas:'Cabecera',title:'N° Declaración – NO llenar',desc:'Lo genera automáticamente el sistema SIGAD de SUNAT al numerar la DAM. Nadie lo escribe a mano.',ex:{l:'Generado por el sistema',t:'118-2025-40-000001-01-8'},tip:'Intentar llenarlo sería un error grave.',inp:null,disp:'[SIGAD automático]'},
+  {cell:'c-s11',vid:'v-s11',who:'age',cas:'1.1',title:'Nombre o Razón Social',desc:'El agente consigna el nombre exacto según la ficha RUC en SUNAT.',ex:{l:'Empresa exportadora',t:'EXPORTACIONES PERU S.A.C.'},tip:'TÚ debes entregar tu RUC actualizado al agente.',inp:'Razón social',ph:'Ej: EXPORTACIONES PERU S.A.C.',disp:'EXPORTACIONES PERU S.A.C.'},
+  {cell:'c-s12',vid:'v-s12',who:'age',cas:'1.2',title:'Código y Documento de Identidad',desc:'Código 3=DNI, 4=RUC, 6=Pasaporte, 7=Carnet Extranjería. El agente lo registra según los documentos del titular.',ex:{l:'Empresa con RUC',t:'4 – 20601234567'},tip:'Empresas: código 4. Personas naturales: código 3.',inp:'Código y número',ph:'Ej: 4 – 20601234567',disp:'4 – 20601234567'},
+  {cell:'c-s13',vid:'v-s13',who:'age',cas:'1.3',title:'Dirección del Exportador/Importador',desc:'El agente copia el domicilio fiscal del titular desde la ficha RUC de SUNAT.',ex:{l:'Domicilio fiscal',t:'Av. La Marina 2000, San Miguel, Lima'},tip:'Debe coincidir exactamente con SUNAT.',inp:'Dirección',ph:'Ej: Av. La Marina 2000, Lima',disp:'Av. La Marina 2000, San Miguel'},
+  {cell:'c-s14',vid:'v-s14',who:'age',cas:'1.4',title:'Código Ubigeo',desc:'Código de ubicación geográfica (Departamento-Provincia-Distrito) del domicilio del titular.',ex:{l:'Lima, Lima, San Miguel',t:'150134'},tip:'',inp:'Ubigeo',ph:'Ej: 150134',disp:'150134 – Lima/Lima/S.Miguel'},
+  {cell:'c-s2d',vid:'v-s2d',who:'aut',cas:'2',title:'N° de Declaración (Sección 2)',desc:'USO EXCLUSIVO DE LA AUTORIDAD ADUANERA. SUNAT genera este número al momento de la numeración: Aduana+Año+Régimen+N°+Tipo+DV.',ex:{l:'Estructura del número',t:'118-2025-40-000001-01-8'},tip:'Ni el exportador ni el agente tocan esta casilla.',inp:null,disp:'118-2025-40-000001-01-8'},
+  {cell:'c-s2c',vid:'v-s2c',who:'aut',cas:'2',title:'Canal de Control Asignado',desc:'SUNAT asigna automáticamente: 🟢 Verde=sin revisión, 🟠 Naranja=revisión documentaria, 🔴 Rojo=reconocimiento físico.',ex:{l:'El más favorable',t:'🟢 Verde: levante sin revisión'},tip:'El sistema de gestión de riesgo de SUNAT lo determina.',inp:null,disp:'🟢 Verde / 🟠 Naranja / 🔴 Rojo'},
+  {cell:'c-s31',vid:'v-s31',who:'age',cas:'3.1',title:'Empresa de Transporte – RUC',desc:'El agente consigna la empresa transportista y su RUC según el documento de transporte.',ex:{l:'Naviera',t:'MAERSK LINE – RUC 20100123456'},tip:'',inp:'Empresa y RUC',ph:'Ej: MAERSK – 20100123456',disp:'MAERSK LINE – 20100123456'},
+  {cell:'c-s33',vid:'v-s33',who:'age',cas:'3.3',title:'Vía de Transporte – Código',desc:'1=Marítimo, 2=Fluvial, 4=Aéreo, 7=Carretera/Terrestre, 6=Ferroviario.',ex:{l:'Por mar',t:'Código: 1 (Marítimo)'},tip:'La vía determina qué documentos se exigen.',inp:'Código',ph:'Ej: 1',disp:'1 – Marítimo'},
+  {cell:'c-s43',vid:'v-s43',who:'exp',cas:'4.3',title:'Plazo Solicitado ← ¡TÚ lo solicitas!',desc:'EL EXPORTADOR O IMPORTADOR solicita este plazo directamente. Se usa en regímenes con plazo: Admisión Temporal, Depósito Aduanero, Tránsito.',ex:{l:'Admisión temporal',t:'12 meses'},tip:'¡Este campo te corresponde a ti como titular de la mercancía!',inp:'Plazo',ph:'Ej: 12 meses',disp:'12 meses'},
+  {cell:'c-s51',vid:'v-s51',who:'age',cas:'5.1',title:'Entidad Financiera',desc:'El agente indica el banco que intervino en la operación. El importador/exportador le informa qué banco usó.',ex:{l:'Banco del pago',t:'BANCO DE CRÉDITO DEL PERÚ – BCP'},tip:'TÚ informas al agente qué banco utilizaste.',inp:'Banco',ph:'Ej: BCP',disp:'BANCO DE CREDITO – BCP'},
+  {cell:'c-s52',vid:'v-s52',who:'age',cas:'5.2',title:'Modalidad de Pago',desc:'1=Contado, 2=Crédito, 6=Anticipado, 9=Sin pago. El agente lo registra según la factura comercial.',ex:{l:'Pago anticipado',t:'Código: 6'},tip:'',inp:'Código de pago',ph:'Ej: 1 (Contado)',disp:'1 – Contado'},
+  {cell:'c-s61',vid:'v-s61',who:'exp',cas:'6.1',title:'Valor FOB US$ ← ¡TÚ lo proporcionas!',desc:'EL EXPORTADOR O IMPORTADOR proporciona el valor FOB a través de la factura comercial. El agente lo registra basándose en ese documento.',ex:{l:'Tu factura comercial',t:'FOB: USD 15,000.00'},tip:'Este es el dato más importante que tú aportas: el valor de tu mercancía.',inp:'Valor FOB en USD',ph:'Ej: 15000.00',disp:'USD 15,000.00'},
+  {cell:'c-s62',vid:'v-s62',who:'age',cas:'6.2',title:'Flete US$',desc:'El agente calcula y registra el flete internacional en USD según el documento de transporte.',ex:{l:'Flete marítimo',t:'USD 850.00'},tip:'',inp:'Flete en USD',ph:'Ej: 850.00',disp:'USD 850.00'},
+  {cell:'c-s65',vid:'v-s65',who:'age',cas:'6.5',title:'Valor Aduana CIF Total',desc:'El agente suma: FOB + Flete + Seguro + Ajustes. Es la base para calcular los tributos de importación.',ex:{l:'Cálculo',t:'15,000 + 850 + 150 = USD 16,000.00'},tip:'Este valor determina cuánto pagarás de aranceles e IGV.',inp:'Valor total',ph:'Ej: 16000.00',disp:'USD 16,000.00'},
+  {cell:'c-s719',vid:'v-s719',who:'age',cas:'7.19',title:'Subpartida Arancelaria Nacional',desc:'El AGENTE clasifica la mercancía en el Arancel de Aduanas (10 dígitos + dígito verificador). Es su función técnica más importante.',ex:{l:'Tejidos de algodón',t:'5208.21.00.00 – DV: 7'},tip:'Una clasificación incorrecta puede generar pagos indebidos o sanciones.',inp:'Subpartida',ph:'Ej: 5208.21.00.00-7',disp:'5208.21.00.00 – 7'},
+  {cell:'c-s726',vid:'v-s726',who:'age',cas:'7.26',title:'País de Origen',desc:'En importación: país donde se fabricó la mercancía. En exportación: lugar de producción en Perú.',ex:{l:'Mercancía de China',t:'CN – China'},tip:'',inp:'País',ph:'Ej: CN (China)',disp:'CN – China'},
+  {cell:'c-s735',vid:'v-s735',who:'age',cas:'7.35',title:'Descripción de Mercancía',desc:'El agente redacta la descripción técnica: nombre comercial, presentación, composición, uso. TÚ entregas catálogos y fichas técnicas.',ex:{l:'Ejemplo',t:'TEJIDO DE ALGODÓN LLANO, 150CM, 200G/M2, CRUDO'},tip:'Entregar catálogos y fichas técnicas evita descripciones incorrectas.',inp:'Descripción',ph:'Ej: TEJIDO DE ALGODÓN...',disp:'TEJIDO DE ALGODÓN, 150CM, 200G'},
+  {cell:'c-s736',vid:'v-s736',who:'age',cas:'7.36',title:'N° Factura Comercial y Fecha',desc:'El agente registra el número y fecha de tu factura comercial.',ex:{l:'Factura del proveedor',t:'FC-2025-00891 / 15-06-2025'},tip:'TÚ debes entregar la factura original al agente.',inp:'N° y fecha',ph:'Ej: FC-2025-00891 / 15/06/2025',disp:'FC-2025-00891 / 15/06/2025'},
+  {cell:'c-s738',vid:'v-s738',who:'aut',cas:'7.38',title:'Observación del Funcionario',desc:'USO EXCLUSIVO DE LA AUTORIDAD ADUANERA. El funcionario registra incidencias durante la revisión documentaria o reconocimiento físico.',ex:{l:'Canal Rojo',t:'MERCANCÍA CONFORME CON LO DECLARADO'},tip:'Ni el exportador ni el agente pueden tocar esta casilla.',inp:null,disp:'MERCANCÍA CONFORME'},
+  {cell:'c-s8',vid:'v-s8',who:'age',cas:'8',title:'Firma y Sello del Agente',desc:'El AGENTE firma como declarante responsable ante la Administración Aduanera, con su nombre, RUC, fecha y sello oficial.',ex:{l:'Agencia de aduanas',t:'AGENCIA ADUANERA XYZ – RUC 20509876543'},tip:'El agente firma en representación del importador/exportador.',inp:'Agencia y RUC',ph:'Ej: AGENCIA XYZ – 20509876543',disp:'AGENCIA ADUANERA XYZ – 20509876543'},
+  {cell:'c-s9',vid:'v-s9',who:'age',cas:'9',title:'Contenedores y Precintos',desc:'El agente indica marcas de bultos, número de contenedor y precinto según la documentación de transporte.',ex:{l:'Contenedor 20\'',t:'MSKU1234567 / Precinto: 789456'},tip:'',inp:'Contenedor y precinto',ph:'Ej: MSKU1234567 / P:789456',disp:'MSKU1234567 / P: 789456'},
+  {cell:'c-s10',vid:'v-s10',who:'aut',cas:'10',title:'Diligencia Aduanera',desc:'USO EXCLUSIVO DEL FUNCIONARIO DE SUNAT. Fecha, código de diligencia, firma y sello al concluir la revisión.',ex:{l:'Resultado',t:'CONFORME – CANAL VERDE – 20/06/2025'},tip:'',inp:null,disp:'CONFORME – 20/06/2025'},
+  {cell:'c-s15',vid:'v-s15',who:'aut',cas:'15',title:'Validación de Datos (SIGAD)',desc:'Caracteres generados automáticamente por el sistema SIGAD de SUNAT al numerar la DAM. Nadie lo llena manualmente.',ex:{l:'Código de verificación',t:'K7X2M9P4R1'},tip:'Es como un sello digital de seguridad, generado automáticamente.',inp:null,disp:'K7X2M9P4R1'},
+];
+
+const WHO_LBL={exp:{t:'✅ TÚ lo llenas (Exportador/Importador)',c:'who-exp'},age:{t:'🔵 Agente de Aduanas',c:'who-age'},aut:{t:'🔴 Autoridad Aduanera (SUNAT)',c:'who-aut'},none:{t:'⚙️ No llenar – Sistema automático',c:'who-none'}};
+const DONE={exp:'done-exp',age:'done-age',aut:'done-aut',none:'done-none'};
+const CLR={exp:'#16a34a',age:'#2563eb',aut:'#dc2626',none:'#9ca3af'};
+
+let cur=0,score=0,cnt=0,confirmed=[];
+
+function startApp(){
+  document.getElementById('intro').classList.add('fade-out');
+  setTimeout(()=>{document.getElementById('intro').style.display='none';document.getElementById('app').classList.add('visible');buildDots();renderStep();},600);
+}
+
+function buildDots(){
+  document.getElementById('step-dots').innerHTML=STEPS.map((_,i)=>`<div class="sdot" id="dot-${i}" onclick="jumpTo(${i})" title="Paso ${i+1}"></div>`).join('');
+}
+
+function jumpTo(i){if(i<=cur||confirmed[i]!==undefined){cur=i;renderStep();}}
+
+function renderStep(){
+  const s=STEPS[cur];
+  document.getElementById('topbar-step').textContent=`Paso ${cur+1} de ${STEPS.length}`;
+  document.getElementById('prog').style.width=`${Math.round(cur/STEPS.length*100)}%`;
+  document.querySelectorAll('.cell').forEach(el=>el.classList.remove('active-step'));
+  const cel=document.getElementById(s.cell);
+  if(cel){cel.classList.add('active-step');setTimeout(()=>cel.scrollIntoView({behavior:'smooth',block:'nearest'}),100);}
+  STEPS.forEach((_,i)=>{const d=document.getElementById(`dot-${i}`);d.className='sdot';if(i===cur)d.classList.add('current');if(confirmed[i]!==undefined)d.classList.add('done-'+STEPS[i].who);});
+  const wl=WHO_LBL[s.who];
+  document.getElementById('step-card').innerHTML=`<div class="slide-in"><div class="step-casilla">Casilla ${s.cas}</div><div class="step-title">${s.title}</div><span class="step-who ${wl.c}">${wl.t}</span><p class="step-desc">${s.desc}</p><div class="step-example"><strong>${s.ex.l}</strong>${s.ex.t}</div>${s.tip?`<div class="step-tip">💡 ${s.tip}</div>`:''}</div>`;
+  const ia=document.getElementById('input-area');
+  if(!s.inp){ia.style.display='none';document.getElementById('btn-next').disabled=false;if(confirmed[cur]===undefined)autoConfirm();}
+  else{ia.style.display='block';document.getElementById('input-label').textContent=`¿Qué se escribe en ${s.cas}? (${s.inp}):`;const si=document.getElementById('sim-input');si.placeholder=s.ph||'Tu respuesta...';si.value='';if(confirmed[cur]!==undefined)si.value=confirmed[cur];document.getElementById('btn-next').disabled=confirmed[cur]===undefined;setTimeout(()=>si.focus(),100);}
+}
+
+function autoConfirm(){
+  const s=STEPS[cur];confirmed[cur]='auto';
+  const cel=document.getElementById(s.cell);if(cel){cel.classList.remove('active-step');cel.classList.add(DONE[s.who]);}
+  const vi=document.getElementById(s.vid);if(vi&&s.disp)vi.innerHTML=`<span style="color:${CLR[s.who]}">${s.disp}</span>`;
+  document.getElementById('btn-next').disabled=false;
+  document.getElementById(`dot-${cur}`).classList.add('done-'+s.who);
+}
+
+function confirmStep(){
+  const s=STEPS[cur];if(!s.inp)return;
+  const val=document.getElementById('sim-input').value.trim();if(!val)return;
+  confirmed[cur]=val;
+  const cel=document.getElementById(s.cell);if(cel){cel.classList.remove('active-step');cel.classList.add(DONE[s.who]);}
+  const vi=document.getElementById(s.vid);if(vi)vi.innerHTML=`<span style="color:${CLR[s.who]}">${val}</span>`;
+  score+=10;cnt++;
+  document.getElementById('score-num').textContent=score;
+  document.getElementById(`dot-${cur}`).classList.add('done-'+s.who);
+  document.getElementById('btn-next').disabled=false;
+  showToast('✓ ¡Casilla completada! +10 pts','correct');
+}
+
+function skipStep(){
+  const s=STEPS[cur];if(!s.inp)return;
+  confirmed[cur]='skip';
+  const cel=document.getElementById(s.cell);if(cel){cel.classList.remove('active-step');cel.classList.add(DONE[s.who]);}
+  const vi=document.getElementById(s.vid);if(vi&&s.disp)vi.innerHTML=`<span style="color:#6b7280;font-style:italic">${s.disp}</span>`;
+  document.getElementById(`dot-${cur}`).classList.add('done-'+s.who);
+  document.getElementById('btn-next').disabled=false;
+  showToast('👁 Respuesta revelada – repasa este campo','incorrect');
+}
+
+function nextStep(){if(cur<STEPS.length-1){cur++;renderStep();}else showFinish();}
+function prevStep(){if(cur>0){cur--;renderStep();}}
+
+function showFinish(){
+  makeConfetti();
+  document.getElementById('f-score').textContent=score;
+  document.getElementById('f-steps').textContent=STEPS.length;
+  document.getElementById('f-pct').textContent=Math.round(cnt/STEPS.length*100)+'%';
+  document.getElementById('finish').classList.add('show');
+}
+
+function showToast(msg,type){
+  const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+type+' show';
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+function makeConfetti(){
+  const cols=['#16a34a','#2563eb','#dc2626','#f59e0b','#8b5cf6'];
+  for(let i=0;i<60;i++){
+    const el=document.createElement('div');el.className='confetti-piece';
+    el.style.cssText=`left:${Math.random()*100}vw;background:${cols[Math.floor(Math.random()*cols.length)]};animation-duration:${1.5+Math.random()*2}s;animation-delay:${Math.random()*1.5}s`;
+    document.body.appendChild(el);el.addEventListener('animationend',()=>el.remove());
+  }
+}
+</script>
+</body>
+</html>
